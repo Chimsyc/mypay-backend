@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  fullName     String
+  phone        String   @unique
+  email        String?  @unique
+  nationalId   String?  @unique
+  pinHash      String
+  walletId     String   @unique
+  isVerified   Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  wallet       Wallet?
+  sentTxns     Transaction[] @relation("SentTransactions")
+  receivedTxns Transaction[] @relation("ReceivedTransactions")
+}
+
+model Wallet {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  balance   Float    @default(0)
+  currency  String   @default("MWK")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  reference   String   @unique
+  type        String
+  status      String   @default("PENDING")
+  amount      Float
+  fee         Float    @default(0)
+  currency    String   @default("MWK")
+  description String?
+  metadata    Json?
+  senderId    String?
+  receiverId  String?
+
+  sender      User?    @relation("SentTransactions", fields: [senderId], references: [id])
+  receiver    User?    @relation("ReceivedTransactions", fields: [receiverId], references: [id])
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
